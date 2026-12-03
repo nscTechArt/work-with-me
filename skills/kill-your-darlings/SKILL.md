@@ -1,5 +1,5 @@
 ---
-name: too-many-words
+name: kill-your-darlings
 description: Cut duplicate, irrelevant, and redundant prose from skills, docs, specs, or tickets in place.
 disable-model-invocation: true
 ---
