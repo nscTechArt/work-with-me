@@ -83,10 +83,11 @@
 | [`spec-review`](skills/spec-review/SKILL.md) | 手动 | 写代码前对照 `AGENTS.md` 与 `docs/`，单轮审查 `.scratch/<slug>/` 里的契约与任务单 |
 | [`are-you-sure`](skills/are-you-sure/SKILL.md) | 手动 | 按 `docs/evidence-model.md` 质疑当前技术方案、核查风险 |
 
-### 代码审查与清理
+### 代码实现、审查与清理
 
 | Skill | 触发 | 作用 |
 |---|---|---|
+| [`make-it-so`](skills/make-it-so/SKILL.md) | 手动 | 接手单个已定案 Ticket 或独立 Spec，按仓内路由推进实现、校验并完成 `code-review` 闭环 |
 | [`code-review`](skills/code-review/SKILL.md) | 自动 | 对照 `AGENTS.md`、`docs/` 与 `.scratch/` 审查未提交改动、历史提交或分支 |
 | [`refine`](skills/refine/SKILL.md) | 手动 | 保持预期行为的前提下，局部精简选定范围的代码、复用仓库已有实现，并直接修复范围内已查实的缺陷 |
 | [`reclaim-code-entropy`](skills/reclaim-code-entropy/SKILL.md) | 手动 | 对照 `docs/` 里的产品边界与模块契约，排查或彻底清理废弃代码和重复定义 |
