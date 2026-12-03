@@ -1,38 +1,40 @@
 ---
 name: are-you-sure
-description: Challenge a proposed software-engineering or technical-project solution before adopting it.
+description: Challenge a proposed technical solution before adopting it.
 disable-model-invocation: true
 ---
 
 # Are You Sure?
 
-Challenge the most recent concrete technical proposal in the conversation before adopting it. Stay strictly read-only: leave tracked files, configuration, dependencies, and persistent data as you found them, and delete any temporary diagnostic files before replying.
+Challenge the latest concrete technical proposal before adopting it. Stay read-only (leave tracked files, config, dependencies, and persistent state untouched; delete temporary diagnostic files).
 
-Follow `docs/evidence-model.md` if present (otherwise verify every load-bearing claim against the current checkout, seek counter-evidence to falsify findings before reporting, and state what is unknown, what was inspected, impact, and cheapest check for unresolved claims). When challenging a proposal written in the same session, dispatch a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context) when available so the critique does not anchor on prior reasoning.
+Follow `docs/evidence-model.md` when present (otherwise verify load-bearing claims against the checkout, seek counter-evidence before reporting, and note unknowns with impact and cheapest check).
 
-## 1. Pin down the goal
+## 1. Frame the goal and hand off
 
-State in one plain sentence the real problem, core goal, and hard constraints, leaving out the proposal's mechanisms. Ask one focused question and wait only if no concrete proposal exists or an unresolved trade-off changes the verdict; otherwise proceed directly.
+State the real problem, core goal, and hard constraints in one neutral sentence, without the proposal's mechanisms. Ask one focused question and wait only if no concrete proposal exists or an unresolved user trade-off changes the verdict.
 
-## 2. Check the facts
+When this session already reasoned through the proposal, dispatch Steps 2 and 3 to a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context), passing Steps 2 and 3 inline, the one-sentence goal, the proposal, and known file paths. Otherwise run Steps 2 and 3 inline (noting if fresh-context isolation was absent).
 
-Treat the proposal and its earlier rationale as an unverified hypothesis to falsify. Inspect relevant code, call sites, tests, configuration, and existing capabilities, starting with facts that could falsify the proposal or render it unnecessary. Run safe, local checks when they settle a factual question.
+## 2. Falsify the premises
 
-Before moving to Step 3, verify that every load-bearing assumption in the proposal has a specific file reference, a check result, or an explicit uncertainty.
+Treat the proposal as unverified. Inspect target code, config, tests, and relevant docs from the known paths, prioritizing counter-evidence that disproves a load-bearing assumption or renders the change unnecessary. Search references for modified or relied-upon shared contracts to verify real call sites, and run safe local checks when decisive.
 
-## 3. Challenge the proposal
+**Done when**: every load-bearing assumption has a `file:line` citation, a check result, or an explicit uncertainty with impact and cheapest check.
 
-Focus strictly on issues that change whether the goal is met or what meeting it costs:
+## 3. Challenge against alternatives
 
-- **Effectiveness**: Does the proposal meet the goal and constraints, and do its load-bearing assumptions survive falsification?
-- **Simplicity**: Identify the strongest simpler alternative (doing nothing, deferring, reusing an existing project, standard-library, or dependency capability, or trimming the proposal) and test whether it meets the goal with less machinery.
-- **Consequences**: What new coupling, regression risk, migration cost, security exposure, or maintenance burden does adoption introduce?
+Focus strictly on what decides whether the goal is met and at what cost:
+
+- **Effectiveness**: Does the proposal meet the goal and constraints after falsification?
+- **Simplicity**: Test the strongest simpler alternative (doing nothing, deferring, reusing an existing capability, or trimming scope) against the same benchmark.
+- **Consequences**: What coupling, lifetime or ordering risk, migration cost, security exposure, or maintenance burden does adoption add?
 
 ## 4. Deliver the verdict
 
-Recommend adopting as-is only when evidence rules out the strongest simpler alternative and every load-bearing assumption holds. Reply in the user's language with:
+Recommend adopting as-is only when load-bearing assumptions hold and evidence rules out the strongest simpler alternative. Reply in the user's language with:
 
-- **Goal**: the one-sentence goal and constraints used as the benchmark.
+- **Goal**: the one-sentence benchmark.
 - **Verdict**: **Adopt as-is**, **Simplify or modify**, **Replace or drop**, or **Hold** (missing facts or user trade-off).
-- **Findings**: concise, evidence-backed points for Effectiveness, Simplicity (compared directly against the strongest simpler alternative), and Consequences.
-- **Recommendation**: concrete changes to make, the simpler alternative to take instead, or the single question needed to unblock a Hold.
+- **Findings**: concise, evidence-backed points for Effectiveness, Simplicity (vs the strongest simpler alternative), and Consequences.
+- **Recommendation**: concrete edits, the simpler alternative, or the single question needed to unblock a Hold.

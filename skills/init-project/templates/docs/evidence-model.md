@@ -38,6 +38,6 @@ Grade surviving review findings on two levels:
 
 ## Clean-Context Review
 
-When running an independent review of an artifact this session authored or discussed, dispatch a read-only subagent with a **fresh context window** (never a fork inheriting parent context) passing only the artifact, required inputs, and review criteria, never prior chat reasoning or conclusions. Keep returned findings intact and state any disagreement separately with its reason.
+Run independent reviews directly in the current session unless this session already authored, edited, or reasoned through the artifact before the review. When it did, dispatch a read-only subagent with a **fresh context window** (never a fork inheriting parent context), passing only the artifact, required inputs, and review criteria, never prior chat reasoning or conclusions; keep its returned findings intact and state any disagreement separately with its reason.
 
-If the environment cannot dispatch a subagent, run the review inline and state explicitly that it is an author self-review.
+If no subagent is available in that case, run the review inline and state explicitly that it ran without fresh-context isolation.
