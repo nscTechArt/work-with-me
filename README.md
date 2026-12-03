@@ -81,7 +81,7 @@
 | [`codebase-design`](skills/codebase-design/SKILL.md) | 自动 | 设计高内聚的模块接口与抽象边界，合并过薄的封装层，并在高返工场景下对比候选接口方案 |
 | [`spec-authoring`](skills/spec-authoring/SKILL.md) | 自动 | 在 `.scratch/<slug>/` 下撰写临时方案 `spec.md` 与跨会话任务单 `issues/` |
 | [`spec-review`](skills/spec-review/SKILL.md) | 手动 | 写代码前对照 `AGENTS.md` 与 `docs/`，单轮审查 `.scratch/<slug>/` 里的契约与任务单 |
-| [`are-you-sure`](skills/are-you-sure/SKILL.md) | 手动 | 按 `docs/evidence-model.md` 质疑当前技术方案、核查风险 |
+| [`are-you-sure`](skills/are-you-sure/SKILL.md) | 手动 | 采纳方案前按 `docs/evidence-model.md` 做单轮只读反向证伪与极简替代对撞，快速定夺能否开工 |
 
 ### 代码实现、审查与清理
 
