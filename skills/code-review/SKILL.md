@@ -1,38 +1,50 @@
 ---
 name: code-review
-description: Review uncommitted changes, commits, or branches for correctness, standards, and spec compliance.
+description: Read-only code audit for defects, contract regressions, and spec drift. Use when reviewing uncommitted changes, commits, or branches, or before handing off a ticket or spec delivery.
 ---
 
 # Code Review
 
-Read-only review of a diff against a fixed point. Leave repository files untouched.
+Independent, static read-only first-pass audit of landed code changes; does not replace builds, tests, or human sign-off.
 
-Follow `docs/evidence-model.md` when present (otherwise grade load-bearing claims `Confirmed` / `Inferred` / `Unresolved`, report uninspectable static material as `Uninspected gap`, and grade findings `Blocking` for wrong results, contract/order/lifetime defects, regressions, or scope violations, or `Non-blocking` for performance, maintainability, extensibility, or misreading risks).
+## 1. Pin Target and Isolate
 
-## 1. Prepare inputs
+Resolve the audited target:
 
-Resolve the fixed point (`HEAD`, commit SHA, branch, or tag). If omitted and the working tree has changes, default to `HEAD`; otherwise ask. Confirm it resolves and the diff is non-empty.
+- **Working tree (`HEAD`)**: default when uncommitted changes exist and no target is given. Audit all uncommitted changes plus untracked files read in full.
+- **Committed target (commit, branch, tag, or range)**: resolve the exact diff and target revision. Whenever the target revision differs from `HEAD` or local edits exist, read files and search callers against that revision (`git show`, `git grep`) rather than the working tree.
+- Stop and ask if the target, base, or diff direction is ambiguous, or if no changed or untracked files exist.
 
-- **Uncommitted (`HEAD`)**: `git diff HEAD` plus untracked files (`git ls-files -o --exclude-standard`) read in full; target is `HEAD`, the working tree, and those untracked files.
-- **Committed range**: `git diff <fixed-point>...HEAD` and `git log <fixed-point>..HEAD --oneline`; target is `HEAD` (use `git show HEAD:<path>` for files with unrelated local edits).
-- **Spec / ticket**: caller's path, or any diff-touched `.scratch/<feature>/` spec or ticket (include cited spec sections and judge strictly within ticket scope; skip the Spec pass and note "no spec provided" when absent).
-- **Standards & contracts**: root `AGENTS.md` / `CLAUDE.md`, `docs/evidence-model.md`, touched `docs/architecture/*.md`, plus docs relevant to the diff's surface: `docs/product-scope.md` (scope/capabilities), coding-style docs, `GLOSSARY.md` (cross-module terms), and testing docs (when tests change).
+Collect grounding references for the diff:
 
-## 2. Enter a clean context
+- **Spec or ticket**: caller-provided path (plus its linked `spec.md` when auditing a ticket), or any diff-touched `.scratch/<slug>/` spec or ticket.
+- **Repository rules and contracts**: root and enclosing `AGENTS.md` (or `CLAUDE.md`), plus `docs/evidence-model.md` and `docs/product-scope.md` when present.
 
-When this session authored or discussed the diff, dispatch Steps 3 and 4 to a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context), passing this skill inline, the diff command, the reviewed-target rule, collected doc paths, and known coupled file paths. Otherwise run Steps 3 and 4 inline (noting when the author reviewed its own work).
+When this session authored, edited, or reasoned through the changes, dispatch Step 2 to a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context), passing Step 2 inline (do not assume the sub-agent can read skill files outside the repository), the resolved target and revision read rule, and the collected grounding paths, omitting prior chat reasoning and conclusions. If fresh sub-agent dispatch is unavailable for those changes, run Step 2 inline and note the missing isolation in the Verdict; otherwise run Step 2 inline.
 
-## 3. Review
+## 2. Audit Code, Contracts, and Spec
 
-Run two separate passes over the reviewed target:
+Inspect code statically without modifying repository files or running builds or tests. Follow `docs/evidence-model.md` when present (otherwise verify every load-bearing claim directly in the audited target, falsify every candidate finding against the strongest counter-evidence before keeping it, and separate settled findings from unsettled unknowns).
 
-1. **Correctness & Standards**: check changed hunks for logic bugs, edge/error states, lifetime/ordering defects, caller regressions, architecture violations, and standards breaches. Search repository references to inspect real call sites for hunks changing cross-file contracts (public signatures, data layouts, wire formats, serialized schemas); check enclosing file and direct callers for internal hunks. Skip linter formatting and behavior-preserving refactors; consult the spec or ticket for intentional departures.
-2. **Spec** (when present): check every requirement, contract, edge-state, and persistent-state rule in scope; report missing, partial, unrequested, or divergent behavior with spec/ticket quotes.
+Read changed code in full enclosing context rather than isolated hunks, and audit three surfaces:
 
-Falsify every candidate finding against the **reviewed target** (drop if disproved; narrow scope or lower severity if partially countered).
+1. **Behavior and invariants**: logic bugs, broken control flow, edge and error states, resource lifetime, ordering, concurrency, and state-transition defects introduced or exposed by the diff.
+2. **Callers and repository contracts**: for every changed public signature, data layout, serialized format, config key, or cross-module seam, search and inspect real callers and consumers across the repository; verify compliance with the collected rules and any `AGENTS.md`-routed `docs/` or `GLOSSARY.md` entries the diff touches.
+3. **Spec fidelity (when a spec or ticket is in scope)**: verify every in-scope requirement, contract, edge state, and persistence rule against the code; flag **spec drift** (missing, partial, divergent, or out-of-scope behavior).
 
-## 4. Report
+After falsification, classify surviving findings and unsettled gaps (leave style preferences and behavior-preserving refactors to cleanup work):
 
-Present `## Correctness & Standards` and `## Spec` separately without merging or reranking across axes. Within each section, order findings `Blocking`, `Non-blocking`, then `Unresolved` claims or `Uninspected gap` items, citing `file:line` and evidence (or unknown, inspected scope, impact, and cheapest check).
+- **Blocking**: wrong behavior or regression; broken contract, lifetime, order, or invariant; product-scope breach; or spec drift. Must be fixed before handoff or merge. Record `file:line`, what breaks (quoting the violated contract, requirement, or scope boundary when applicable), and primary evidence.
+- **Non-blocking**: behavior stays correct, with a concrete performance, operational, or misreading risk. Record `file:line`, the concrete risk, and primary evidence.
+- **Unresolved / Uninspected gap**: any load-bearing claim static inspection could not settle (execution-dependent behavior, build or runtime checks, or inaccessible external sources). Record what is unknown, inspected scope, impact, and the cheapest check to settle it.
 
-End with a one-line summary giving the count per axis and whether any `Blocking` finding remains.
+**Done when**: every changed file has been read in enclosing context, every changed seam has been checked against real callers and touched contracts, every in-scope spec rule (when present) has been verified, every finding has survived falsification with `file:line` evidence, and every unsettled load-bearing unknown is recorded as a gap.
+
+## 3. Deliver the Audit Report
+
+If Step 2 ran in a sub-agent, preserve its findings and severities intact; record any parent-session disagreement separately with primary evidence.
+
+Deliver a concise, verdict-first report (reply in the user's language when invoked directly, or return it to the calling workflow):
+
+- **Verdict**: `Clean` (zero `Blocking` findings) or `Blocking issues found`, with counts per category, the audited target, the spec or ticket path (or `no spec in scope`), and any missing-isolation caveat.
+- List only non-empty sections below the Verdict in order using Step 2's fields: **Blocking** (ordered by impact), **Non-blocking**, and **Unresolved / Uninspected gaps**.
