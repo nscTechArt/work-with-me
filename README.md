@@ -68,7 +68,6 @@
 | [`init-project`](skills/init-project/SKILL.md) | 手动 | 面向新仓库或已有仓库的统一引导初始化与体检，一轮确认安装或增量合并 `AGENTS.md`、`docs/` 与 `.agents/` 守卫脚本 |
 | [`repo-docs`](skills/repo-docs/SKILL.md) | 自动 | 维护 `docs/`、`GLOSSARY.md`、`AGENTS.md` 索引、代码注释引用，以及验收后清理 `.scratch/` |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | 自动 | 撰写或修改给 AI 阅读的 Skill 与 `AGENTS.md` |
-| [`retro`](skills/retro/SKILL.md) | 手动 | 会话结束后复盘，改进 `AGENTS.md`、Hook 脚本、常驻文档和 Skill |
 | [`save-my-skill`](skills/save-my-skill/SKILL.md) | 手动 | 对照最初目的评估并精简某个 Skill |
 | [`kill-your-darlings`](skills/kill-your-darlings/SKILL.md) | 手动 | 审定后的收尾修剪：直接删改 Skill、文档、Spec、Ticket 中的重复、无关与冗余表述 |
 
