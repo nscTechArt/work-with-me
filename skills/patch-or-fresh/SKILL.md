@@ -1,46 +1,51 @@
 ---
 name: patch-or-fresh
-description: Re-examine an upcoming change from zero against current requirements and sibling conventions before editing, then settle the shape and scope.
+description: Re-examine an upcoming change to existing code from zero to decide whether to fit as-is, reshape cleanly, or fork on trade-offs.
 disable-model-invocation: true
 ---
 
 # Patch or Fresh
 
-Stay read-only until the user confirms. Cite inspected files for every claim, boundary, and scope item; mark unread areas `uninspected`.
+Stay read-only until the user confirms.
 
-## 1. Frame requirement and locked boundaries
+## 1. Frame and Isolate
 
-State the upcoming change in one plain sentence of needed behavior and invariants, independent of current layout or prior plans. Ask one focused question and wait if the requirement is too unsettled to design from zero.
+1. State the needed behavior and invariants in one plain sentence, independent of current layout or prior plans. If unsettled, ask one focused question and stop.
+2. Read enclosing `AGENTS.md` (or `CLAUDE.md`), `docs/product-scope.md`, `docs/evidence-model.md`, and relevant architecture or convention docs where present to separate **locked boundaries** (confirmed product rules and declared external, wire, API, or schema contracts) from mutable internals.
+3. Choose Step 2 isolation:
+   - If this session already inspected the target code, or a fix or plan has been proposed or discussed, dispatch Step 2 to a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context). Pass only: Step 2 verbatim (do not assume the sub-agent can read skill files outside the repository), the one-sentence requirement, locked boundaries, affected subsystem or entry points (not a patch-narrowed file list), and the repo doc paths read in 1.2. Omit all prior chat reasoning and conclusions. If no sub-agent is available, run Step 2 inline and note explicitly that fresh-context isolation was absent.
+   - Otherwise (cold start on this change), run Step 2 inline.
 
-Read enclosing `AGENTS.md` (or `CLAUDE.md`), relevant `docs/architecture/`, and `docs/product-scope.md` or declared API/wire/schema boundaries when applicable. Separate **locked boundaries** from mutable internals.
+## 2. Design From Zero and Audit Reality
 
-## 2. Design from zero and audit against reality
+Keep every repository file, config, and persistent state untouched. Follow `docs/evidence-model.md` if present (otherwise cite inspected `file:line` for every claim, seek counter-evidence before calling existing logic expired, and report load-bearing unknowns as `Unresolved` with unknown, inspected scope, impact, and cheapest check).
 
-When this session already proposed a plan or fix, dispatch Step 2 to a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context), passing Step 2 inline, the requirement, locked boundaries, target scope, and known file or doc paths; verify returned claims against the checkout before Step 3.
+1. **Inspect**: read provided repo docs (if not already read), target files in full, direct callers, producers, consumers, and owning tests; widen to the owning layer (and its architecture doc, if present) if an entry point is only a symptom of an upstream boundary. Sample one representative sibling module only when checking conventions or cross-module patterns; state the inspected scope explicitly for wide fan-out.
+2. **Design from zero**: set aside current internal layout and abstractions to design the cleanest data model, interface, ownership, and control flow for the required behavior and surviving module responsibilities within locked boundaries and repository conventions.
+3. **Audit every mismatch**: compare the fresh shape against current code, checking callers, producers, consumers, secondary paths, and recorded rationale in docs or comments for counter-evidence. Classify each mismatch as:
+   - **Expired drift**: stale assumptions, duplicate or split flow, or mutable internal contracts and call shapes safe to replace in sync.
+   - **Load-bearing constraint**: locked boundary, live behavioral invariant, edge case, or still-valid recorded rationale that must survive (reconcile the fresh shape to honor it).
+   - **`Unresolved`**: ambiguous legacy behavior or uninspected fan-out that could change the design.
+4. **Return**: reconciled fresh shape, classified mismatches with `file:line` evidence, affected file set (targets, direct callers, producers, consumers, owning tests, living docs, and peer modules intentionally left untouched, if any), and any four-part `Unresolved` items.
 
-Read target files in full plus direct callers, owning tests, and relevant architecture docs; sample one representative sibling module only when shaping a new cross-module pattern or checking unfamiliar conventions (for wide fan-out, sample and mark unread areas `uninspected`).
+**Done when**: every in-scope file and direct caller, producer, or consumer is inspected (or explicitly bounded), every mismatch is classified with `file:line` evidence or marked `Unresolved`, and the fresh shape honors every surviving load-bearing constraint.
 
-1. **Sketch the fresh shape**: cleanest data model, interface, validation, naming, and control flow from zero within locked boundaries and repository conventions.
-2. **Audit every mismatch**: compare the fresh shape against current code, checking seemingly redundant details against callers, secondary paths, and recorded rationale. Classify mismatches as **expired drift** (stale assumptions, duplicate/split flow, naming or type drift) or **load-bearing constraints** (invariants, secondary contracts, or edge cases that must survive); flag unresolved legacy behavior for Step 4.
+## 3. Settle Landing Mode and Hand Off
 
-**Done when**: every in-scope file is inspected (or marked `uninspected`), and every mismatch is classified or flagged with `file:line` citations.
+Carry every sub-agent mismatch, constraint, and `Unresolved` item intact into the reply; state any parent disagreement separately with `file:line` evidence.
 
-## 3. Settle the landing mode
+Select one landing mode from inspected facts (any temporary shim or deferred debt requires an explicitly chosen **True fork**):
 
-Choose one mode from inspected facts (plus any user-stated experimental or roadmap constraint), reserving a user fork for genuine cost-vs-quality trade-offs:
+- **Fits as-is**: current structure matches cleanly; proceed with minimal scope.
+- **Direct reshape**: reshaping core code and syncing all affected callers, producers, consumers, tests, and living docs yields clear net gain within a contained blast radius.
+- **True fork**: minimal patching (or a temporary transition with explicit debt) vs. a full clean reshape trades structural friction against wide blast radius or an unvalidated direction. Price both paths (touched files, patch friction or deferred debt, end-state gain, reversibility risk) and state a lean.
 
-- **Fits as-is**: current code matches; proceed with minimal scope.
-- **Direct reshape**: reshaping delivers clear net gain in roughly the same file set with negligible extra blast radius; adopt directly.
-- **Scoped reshape**: reshaping the core model or interface pays off now while sweeping distant callers or untouched siblings costs too much or outruns an unvalidated experiment. Define the exact cut line (what reshapes now, what stays, what debt remains).
-- **True fork**: minimal patching adds concrete structural friction (flags, branching, coupling, split truths), while a clean reshape carries wide blast radius or commits to an unvalidated direction. Price both paths (touched files, patch friction vs end-state gain, blast-radius/reversibility risk) and state a lean.
+Reply concisely in the user's language, verdict first:
 
-## 4. Hand off for confirmation
-
-Reply concisely in the user's language, verdict and landing mode first:
-
+- **Verdict & next step**: landing mode, isolation note (if absent), and post-confirmation path (direct edits for single-session work, or calling the Skill tool with `"spec-authoring"` when work spans multiple seams or carries high design or rework risk).
 - **Requirement & locked boundaries**: one-sentence goal and hard constraints.
-- **Shape & surviving constraints**: for **Fits as-is**, state plainly that code fits; otherwise summarize fresh shape, expired drift cleared, and surviving constraints (plus cut line and deferred debt for **Scoped reshape**).
-- **Scope (or both paths when forked)**: file-level scope to confirm (targets, callers, tests, docs, siblings); under **True fork**, present both priced paths and your lean.
-- **Assumptions to confirm** (omit if none): unverified legacy behavior or external/roadmap assumptions that could overturn the decision.
+- **Shape & constraints** (for **Fits as-is**, keep only surviving constraints or mismatches, or omit if none): fresh shape, cleared drift, and surviving load-bearing constraints.
+- **Scope** (or **Priced paths & lean** under **True fork**): affected files and peer modules intentionally left untouched (if any).
+- **`Unresolved` items** (omit if none): uncertainties that could overturn the call, with inspected scope, impact, and cheapest check.
 
-Stop and wait for confirmation (or a path choice under **True fork**).
+Stop and wait for explicit user confirmation (or a path choice under **True fork**) before editing files or authoring a spec.
