@@ -1,57 +1,56 @@
 ---
 name: reclaim-code-entropy
-description: Dedicated audit or end-to-end removal of obsolete maintenance surfaces and mirrored truths across a subsystem or repository.
+description: Audit or end-to-end remove obsolete maintenance surfaces and redundant mirrors across a subsystem or repository.
 disable-model-invocation: true
 ---
 
 # Reclaim Code Entropy
 
-Run a dedicated pass over a named subsystem or repository to remove **entropy**: obsolete maintenance surfaces and mirrored truths with no current load-bearing reason, measured by fewer truths and contracts the codebase must keep coherent. Keep scope strictly on those two targets; leave local behavior-preserving polish, redesigning active module boundaries, and closing in-flight task drafts out of this pass.
+Cut **code entropy** across a subsystem, lead, or repository, measured by fewer truths and contracts to keep coherent.
 
-Follow `docs/evidence-model.md` if present (otherwise grade load-bearing claims `Confirmed` / `Inferred` / `Unresolved` against the current checkout and falsify every candidate before reporting).
+## 1. Lock Scope, Mode, and Boundaries
 
-## 1. Lock scope, mode, and boundaries
+1. **Mode**: default to read-only **audit** unless the user asks to apply. When applying items from an audit in this session, confirm they still match the working tree and jump to Step 3.
+2. **Slices**: pin the named subsystem, module, or lead (retired feature, config group, dependency) as the **slice**; for a repository-wide sweep, partition into module slices via `docs/architecture.md` or top-level layout (ask the user to prioritize if too wide).
+3. **Boundaries**: check `git status` to note unrelated dirty paths. Read enclosing `AGENTS.md` (or `CLAUDE.md`), relevant `docs/` (including `docs/evidence-model.md` and `docs/product-scope.md` when present), `GLOSSARY.md`, and package, API, or config manifests to pin locked decisions, compatibility boundaries, and execution rules.
+4. **Isolation**: for multi-slice or wide sweeps, dispatch Step 2 per slice to read-only sub-agents with **fresh context windows** (never forks inheriting parent context), passing Step 2 verbatim (do not assume external skill paths are readable), the assigned slice, boundary doc paths, and unrelated dirty paths. Otherwise run Step 2 inline.
 
-- **Mode**: default to read-only **audit** unless the user explicitly asks to apply or remove.
-- **Scope**: pin the named subsystem or whole repository as the cleanup target; reachability searches and internal caller updates still span the whole repository. Check `git status` to preserve unrelated uncommitted edits, and exclude generated outputs, vendored code, and historical migrations from direct edits.
-- **Contracts**: read project guidance (`AGENTS.md`, `docs/product-scope.md`, `docs/architecture/`, `GLOSSARY.md` where present) and package, API, or config manifests to establish confirmed product decisions, declared compatibility boundaries (public APIs, wire protocols, persisted formats), and local execution rules.
+## 2. Survey, Falsify, and Classify
 
-## 2. Prove candidates
+Follow `docs/evidence-model.md` when present (otherwise verify every claim directly at `file:line`, falsify against counter-evidence, and treat anything unconfirmed statically as `Unresolved`).
 
-Survey for two classes of entropy:
+Survey each assigned slice for two classes (excluding generated outputs, vendored code, historical migrations, and unrelated dirty paths as cleanup targets):
 
-- **Obsolete surface**: dead paths, expired switches or config keys, unused fallbacks, unused dependencies, expired temporary workarounds, abandoned stubs, superseded compatibility branches, or residue consumed only by tests, docs, or snapshots.
-- **Mirrored truth**: duplicate states, caches, contracts, lifecycle flags, forwarding-only wrappers, or duplicate internal mechanisms that require synchronization.
+- **Obsolete surface**: dead paths, expired switches, config keys, or workarounds, unused fallbacks or dependencies, abandoned stubs, superseded compatibility branches, or test/doc/snapshot-only residue.
+- **Redundant mirror**: synchronized duplicate state, caches, contracts, lifecycle flags, internal mechanisms, or forwarding-only wrappers.
 
-Distinguish duplication from intentional independence, trust-boundary guards, and resource cleanup on surviving paths. Treat static-analyzer warnings and historical notes as leads, not proof.
+For each lead:
 
-For each candidate:
+1. **Trace reachability and usage** repository-wide (including all readers and writers on both sides for mirrors) across code, active configs, paths, wire or event strings, manifests, and dynamic entrypoints (reflection, registries, DI, serialization, lazy imports). Analyzer warnings and old notes are leads, not proof. In-repo search cannot rule out external callers or persisted data unless repo docs confirm no compatibility boundary applies.
+2. **Falsify**: seek counter-evidence (load-bearing path, intentional independence, trust-boundary guard, surviving-path teardown). Verify recorded internal rationales against current code, derivation, or measurement; provisional or invalidated reasons do not hold, and a missing comment never proves a reachable workaround is expired. Drop leads that shift complexity without reducing truths or contracts.
+3. **Classify**:
+   - **`Direct cut`**: `Confirmed` unreachability, expiration, or redundancy with no surviving rationale, `Confirmed` net reduction, a smallest decisive check, no active boundary redesign, and a settled authoritative owner for any mirror.
+   - **`Design handoff`**: confirmed entropy whose removal or collapse requires choosing a new owner or reshaping active module boundaries (recommend `/patch-or-fresh`, or a spec for multi-seam work).
+   - **`Product decision`**: reachable user capability, confirmed product decision, or declared external, wire, API, or persisted compatibility boundary (requires user approval).
+   - **`Unresolved`**: high-value lead unconfirmed statically (record unknown, inspected scope, impact, and cheapest check).
 
-1. **Trace real reachability** across the whole repository: code, active configs, file paths, event or wire strings, dependency manifests, and dynamic entrypoints (reflection, registries, DI, serialization, lazy imports).
-2. **Apply the boundary rule**:
-   - **External or product boundary**: never cut a reachable user capability, confirmed product decision, or declared compatibility boundary without explicit user approval. In audit mode, flag it as a product decision and continue; in apply mode, leave it untouched, pausing to ask now only if remaining cuts depend on it, and otherwise finish independent internal cuts and surface it in the report.
-   - **Internal surface**: existing internal callers or recorded past rationales do not automatically protect a surface. Verify recorded reasons against current code, derivation, or measurement; when the premise has expired, is provisional or unrecorded, or cutting wins clearly on the finished end state (correctness, runtime cost, simplicity), plan an end-to-end internal cut.
-3. **Falsify and confirm net reduction**: seek counter-evidence that the surface is still load-bearing or intentionally independent, and drop candidates that relocate complexity without reducing truths or contracts. Finding nothing safe to cut is a valid result.
+**Done when**: every slice is accounted for (zero `Direct cut` items is valid), every item carries `file:line` evidence after falsification, and every `Direct cut` names its exact cut and smallest decisive check.
 
-**Cut gate**: edit only candidates whose reachability, expired or superseded rationale, and net reduction are `Confirmed`, with a named smallest decisive check to verify the cut. Leave anything not `Confirmed` untouched; report high-value `Unresolved` items with what is unknown, what was inspected, impact, and cheapest check.
+## 3. Apply, Sweep, and Verify (Apply Mode Only)
 
-## 3. Apply and verify (apply mode)
+Edit only `Confirmed` `Direct cut` or user-approved items; leave other buckets untouched. Pause on a `Product decision` only when remaining approved cuts depend on it. Call the Skill tool with `"repo-docs"` whenever editing or deleting living docs (`docs/`, `GLOSSARY.md`, `AGENTS.md` routes, code pointers).
 
-Run a proportional baseline check first when local execution is permitted, so pre-existing failures stay distinct from regressions.
-
-Apply confirmed cuts one ownership boundary at a time:
-
-- **Remove end to end**: delete obsolete code, config, dependencies, behavior-specific tests, and stale docs together; update internal callers directly with no compatibility shims, and keep tests guarding surviving observable contracts.
-- **Collapse onto one truth**: converge mirrored state or contracts onto the single load-bearing representation rather than adding a synchronization wrapper.
-- **Per-batch check (when local execution is permitted)**: run the batch's smallest decisive check before moving on; on failure, distinguish a load-bearing surface, an incomplete cut, or a red baseline, and complete the cut or revert only that batch rather than weakening a check.
-
-After all batches:
-
-- **Residual sweep**: re-search deleted symbols, strings, paths, dependencies, and doc references across the repository.
-- **Broad verification**: when local execution is permitted, run relevant broad gates and any analyzer that flagged a cut; when execution is unavailable or forbidden, finish statically and deliver the smallest decisive user checklist.
-- **Independent review**: for cross-boundary or wide-scope cuts, run a clean-context review via a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context) to verify the diff against surviving contracts, dynamic reachability, and missed residue.
+1. **Baseline**: run a proportional baseline check first when local execution is permitted.
+2. **Batch by ownership boundary**:
+   - Delete obsolete surfaces end to end (code, config, dependencies, behavior-specific tests, stale docs), updating internal callers directly with no shims while keeping tests on surviving contracts.
+   - Collapse redundant mirrors directly onto their authoritative owner, with no synchronization wrapper.
+   - Run each batch's decisive check when permitted; on failure, separate load-bearing surface, incomplete cut, or red baseline, then finish the cut or revert only that batch.
+3. **Residual sweep**: re-search all deleted symbols, strings, paths, config keys, dependencies, and doc references repository-wide and clear missed residue.
+4. **Verify and review**: run broad gates and relevant static analyzers when permitted (otherwise verify touched seams statically and deliver a minimal remaining verification checklist). For cross-boundary or wide cuts, call the Skill tool with `"code-review"` against `HEAD` (excluding unrelated dirty paths), resolve `Blocking` findings (fix or revert the offending batch), re-verify affected checks when permitted, and re-run review until `Clean`. Leave edits uncommitted.
 
 ## 4. Report
 
-- **Audit mode**: rank confirmed candidates by net maintenance reduction and risk, with their evidence, exact cut, and decisive check; list product-decision candidates and high-value `Unresolved` items separately.
-- **Apply mode**: report removed contracts or mirrored truths, any user-approved behavior or compatibility impact (confirm none when only internal surfaces changed), verification results or static checklist, and high-value candidates left untouched for user decision or missing evidence.
+List inspected slices (including empty ones), then:
+
+- **Audit**: `Direct cut` items ranked highest net reduction and lowest risk first (using Step 2's fields), followed by `Design handoff`, `Product decision`, and `Unresolved` separately.
+- **Apply**: removed surfaces or collapsed mirrors, reverted or reclassified batches (if any), any user-approved behavior or compatibility impact (confirm none if internal-only), verification and review results (or remaining verification checklist), and remaining untouched buckets.
