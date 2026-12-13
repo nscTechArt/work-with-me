@@ -31,8 +31,8 @@ Design local internals in code and implement the slice:
 ## 3. Verify and Review
 
 1. Run all permitted finish checks, and prepare a minimal runtime verification checklist when compile or runtime execution is maintainer-owned.
-2. Call the Skill tool with `"code-review"` on uncommitted changes against `HEAD` and the active ticket or spec.
-3. Fix any `Blocking` findings and repeat steps 1 and 2 until `code-review` reports none.
+2. Call the Skill tool with `"code-review"` on the in-scope uncommitted changes against `HEAD`, passing the active ticket or spec and the raw check results from step 1.
+3. Fix confirmed `Blocking` findings and repeat steps 1 and 2 as a re-review until none remain. Stop and escalate both sides' primary evidence to the maintainer if you dispute a `Blocking` finding or `Blocking` findings persist after two fix rounds.
 
 ## 4. Record State and Hand Off
 
