@@ -1,43 +1,37 @@
 ---
 name: refine
-description: Simplify selected scope while preserving intended behavior, reusing repository patterns, and fixing verified in-scope bugs directly.
+description: Simplify selected scope locally while preserving intended behavior.
 disable-model-invocation: true
 ---
 
 # Refine
 
-## 1. Resolve scope and baseline
+Work directly in the current session without spawning sub-agents.
 
-Inspect `git status` and pick the first matching target:
+## 1. Pin scope
+
+Pick the first matching target (run `git status` only when needed for local changes, commits, or `HEAD`):
 
 1. **Explicit scope**: requested files, symbols, diff, commit or range, or named area.
 2. **Conversation target**: concrete files, symbols, or changes already under discussion.
 3. **Local changes**: unstaged, staged, and relevant untracked changes.
 4. **HEAD**: latest commit.
 
-Note the intended behavior and contracts to preserve (post-change behavior for diffs, local changes, or commits). For those targets, edit only the changed and directly coupled code in those files; read surrounding code as context.
+For diffs, local changes, or commits, preserve post-change behavior and touch only the changed and directly coupled code within the target files, leaving unrelated local edits intact.
 
-If this session authored, edited, or reasoned about the target, dispatch Step 2 to a read-only sub-agent with a **fresh context window** (never a fork inheriting parent context), passing Step 2 inline with the scope, baseline, target files or diff, and relevant docs; if unavailable, run inline and note the missing isolation. Otherwise run Step 2 inline.
+## 2. Simplify locally
 
-## 2. Find simplifications
+Read the target code in its enclosing function or file. Cut clear local bloat: redundant state, indirection, branching, dead paths, obsolete comments, and repeated work or allocations.
 
-Examine every file or symbol in scope in context across two passes:
+Search outside the target files only when the scope adds a standalone helper or repeated non-trivial block that may already exist; reuse an existing helper only when preconditions and lifecycles match.
 
-- **Inward**: cut redundant state, indirection, branching, dead paths, obsolete comments, and repeated work or allocations.
-- **Outward**: check the enclosing module and direct callers or callees for reusable helpers, mergeable duplicates, sibling patterns, and conventions; confirm matching preconditions and lifecycles, and keep distinct concepts separate. Search shared utilities or sibling modules when the scope introduces new utility logic, a reusable helper, or repeated non-trivial blocks.
+Apply edits directly (skip editing on review-only requests) when net complexity drops and behavior equivalence is clear from local context; fix any unambiguous in-scope bug spotted while reading. Defer anything needing cross-file proof (callers outside the target files, reflection, serialization, ABI) or a product, contract, or API decision.
 
-Also record any verified incidental bug. Account for every file or symbol in scope (noting when none have candidates), returning each candidate with its location, evidence, proposed change, and any behavior or decision risk.
+## 3. Verify and report
 
-## 3. Apply safe edits
+After editing, confirm the diff stays in scope and run the narrowest fast check permitted by repo rules (or a static seam check on touched code if none is available).
 
-Re-verify any sub-agent candidates against current files. On review-only requests, skip editing and go to Step 4. Otherwise stay in scope without disturbing unrelated local changes, and defer unresolved product, contract, compatibility, or API choices:
+If nothing warrants changing, say so in one sentence. Otherwise report concisely:
 
-- **Simplifications**: apply only when net complexity drops and behavior stays equivalent across inputs, error paths, ordering, and lifecycles; defer when intent or hidden callers (reflection, serialization, ABI) are uncertain.
-- **Verified bugs**: fix directly when both defect and fix are unambiguous.
-
-## 4. Verify and report
-
-After edits, verify per repository rules using the narrowest checks covering the edited scope (or static seam and caller checks when execution is disallowed), and confirm the diff stays in scope. Report:
-
-- **Applied changes** (when edited): simplifications with rationale, in-scope bug fixes separately with behavior impact, and check results.
-- **Remaining findings**: deferred candidates (location, reason, evidence) or review-only recommendations (location, proposed change, risk). If no edits were applied and no candidates remain, state why existing code was kept.
+- **Applied** (or **Recommended** when review-only): simplifications with rationale, any bug fix separately with behavior impact, and check results (when edited).
+- **Deferred** (omit if none): location and reason for each deferred candidate.
