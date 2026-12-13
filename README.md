@@ -88,7 +88,7 @@
 | [`make-it-so`](skills/make-it-so/SKILL.md) | 手动 | 接手单个已定案 Ticket 或独立 Spec，按仓内路由推进实现、校验并完成 `code-review` 闭环 |
 | [`code-review`](skills/code-review/SKILL.md) | 自动 | 大改动或提交落盘后、人工终审前的独立只读初审，查缺陷、契约回归、Spec 偏差与未验证风险 |
 | [`refine`](skills/refine/SKILL.md) | 手动 | 保持预期行为，快速局部精简选定范围的代码，仅在新增公共逻辑或成块重复时查仓复用 |
-| [`reclaim-code-entropy`](skills/reclaim-code-entropy/SKILL.md) | 手动 | 对照 `docs/` 里的产品边界与模块契约，分片排查或端到端清理废弃维护面与冗余镜像，跨边界重设计交回 `/patch-or-fresh` |
+| [`reclaim-code-entropy`](skills/reclaim-code-entropy/SKILL.md) | 手动 | 针对单个模块或线索，先只读排查再彻底清理废弃代码与冗余镜像，跨边界重设计交回 `/patch-or-fresh` |
 
 ### 会话辅助
 
